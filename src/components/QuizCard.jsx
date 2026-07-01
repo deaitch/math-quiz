@@ -3,16 +3,18 @@ import React, { useState, useEffect, useRef } from 'react'
 export default function QuizCard({ question, answeredCorrectly, timeUp, answeredRef, onAnswer, onTimeout, onNext }) {
   const [timeLeft, setTimeLeft] = useState(3)
   const [showAnswer, setShowAnswer] = useState(false)
+  const [selectedOption, setSelectedOption] = useState(null)
+  const [isResultCorrect, setIsResultCorrect] = useState(null)
   const timerRef = useRef(null)
   const intervalRef = useRef(null)
 
   useEffect(() => {
-    // Reset state for new question
     setTimeLeft(3)
     setShowAnswer(false)
+    setSelectedOption(null)
+    setIsResultCorrect(null)
     answeredRef.current = false
 
-    // Start countdown timer
     timerRef.current = setTimeout(() => {
       if (!answeredRef.current) {
         setTimeUp(true)
@@ -21,7 +23,6 @@ export default function QuizCard({ question, answeredCorrectly, timeUp, answered
       }
     }, 3000)
 
-    // Update countdown every 100ms for smooth display
     intervalRef.current = setInterval(() => {
       setTimeLeft(prev => Math.max(0, prev - 0.1))
     }, 100)
@@ -36,6 +37,8 @@ export default function QuizCard({ question, answeredCorrectly, timeUp, answered
     if (answeredRef.current) return
     answeredRef.current = true
     setShowAnswer(true)
+    setSelectedOption(optionIndex)
+    setIsResultCorrect(optionIndex === question.correct)
 
     if (timerRef.current) clearTimeout(timerRef.current)
     if (intervalRef.current) clearInterval(intervalRef.current)
@@ -47,14 +50,6 @@ export default function QuizCard({ question, answeredCorrectly, timeUp, answered
     onNext()
   }
 
-  const isCorrect = (optionIndex) => {
-    return optionIndex === question.correct
-  }
-
-  const isWrong = (optionIndex) => {
-    return !isCorrect(optionIndex) && answeredRef.current && !showAnswer === false
-  }
-
   const getOptionClasses = (optionIndex) => {
     const baseClasses = "w-full p-4 rounded-2xl font-medium text-lg transition-all duration-300 border-2"
 
@@ -62,15 +57,27 @@ export default function QuizCard({ question, answeredCorrectly, timeUp, answered
       return `${baseClasses} bg-gray-700 border-gray-600 text-white hover:bg-gray-600 hover:border-purple-500 active:scale-95`
     }
 
-    if (isCorrect(optionIndex)) {
+    if (optionIndex === question.correct) {
       return `${baseClasses} bg-green-600 border-green-400 text-white animate-correct-pulse`
     }
 
-    if (timeUp && !answeredRef.current) {
-      return `${baseClasses} bg-gray-600 border-gray-500 text-white`
+    if (optionIndex === selectedOption && !isResultCorrect) {
+      return `${baseClasses} bg-red-600 border-red-400 text-white animate-wrong-shake`
     }
 
-    return `${baseClasses} bg-red-600 border-red-400 text-white animate-wrong-shake`
+    return `${baseClasses} bg-gray-700 border-gray-600 text-gray-400`
+  }
+
+  const getResultMessage = () => {
+    if (timeUp && selectedOption === null) return '⏰ Time\'s Up!'
+    if (isResultCorrect) return '✓ Correct!'
+    return '✗ Wrong!'
+  }
+
+  const getResultClasses = () => {
+    if (timeUp && selectedOption === null) return 'bg-red-600/20 border border-red-500 text-red-400'
+    if (isResultCorrect) return 'bg-green-600/20 border border-green-500 text-green-400'
+    return 'bg-red-600/20 border border-red-500 text-red-400'
   }
 
   return (
@@ -95,13 +102,9 @@ export default function QuizCard({ question, answeredCorrectly, timeUp, answered
         {/* Answer reveal */}
         {showAnswer && (
           <div className="mt-4 animate-fade-in">
-            <div className={`text-center p-4 rounded-2xl ${
-              answeredCorrectly
-                ? 'bg-green-600/20 border border-green-500 text-green-400'
-                : 'bg-red-600/20 border border-red-500 text-red-400'
-            }`}>
+            <div className={`text-center p-4 rounded-2xl ${getResultClasses()}`}>
               <div className="text-lg font-bold mb-1">
-                {answeredCorrectly ? '✓ Correct!' : timeUp ? '⏰ Time\'s Up!' : '✗ Wrong!'}
+                {getResultMessage()}
               </div>
               {question.explanation && (
                 <div className="text-sm text-gray-300">{question.explanation}</div>
@@ -122,10 +125,10 @@ export default function QuizCard({ question, answeredCorrectly, timeUp, answered
           >
             <span className="flex items-center justify-between">
               <span>{option}</span>
-              {showAnswer && isCorrect(index) && (
+              {showAnswer && index === question.correct && (
                 <span className="text-xl">✓</span>
               )}
-              {showAnswer && !isCorrect(index) && answeredRef.current && (
+              {showAnswer && index === selectedOption && !isResultCorrect && (
                 <span className="text-xl">✗</span>
               )}
             </span>
