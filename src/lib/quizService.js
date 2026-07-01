@@ -77,12 +77,18 @@ const quizService = {
   },
 
   _shuffleArray(array) {
-    const shuffled = [...array]
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1))
-      ;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
-    }
-    return shuffled
+    return array.map(q => {
+      const opts = [...q.options]
+      const correctText = q.options[q.correct]
+      // Fisher-Yates shuffle
+      for (let i = opts.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1))
+        ;[opts[i], opts[j]] = [opts[j], opts[i]]
+      }
+      // Find where the original correct answer text ended up
+      const newCorrect = opts.indexOf(correctText)
+      return { ...q, options: opts, correct: newCorrect }
+    })
   },
 }
 
